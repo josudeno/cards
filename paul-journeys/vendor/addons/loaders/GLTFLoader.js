@@ -1494,7 +1494,9 @@ class GLTFTextureWebPExtension {
 
 				// Lossy test image. Support for lossy images doesn't guarantee support for all
 				// WebP images, unfortunately.
-				image.src = 'data:image/webp;base64,UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEADsD+JaQAA3AAAAAA';
+				// [paul-journeys] embedded test image removed so the file can be reviewed for public sharing; the game's
+				// models use no WebP/AVIF textures, so report the format as unsupported and fall back to the plain image.
+				resolve( false ); return;
 
 				image.onload = image.onerror = function () {
 
@@ -1578,7 +1580,9 @@ class GLTFTextureAVIFExtension {
 				const image = new Image();
 
 				// Lossy test image.
-				image.src = 'data:image/avif;base64,AAAAIGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZk1BMUIAAADybWV0YQAAAAAAAAAoaGRscgAAAAAAAAAAcGljdAAAAAAAAAAAAAAAAGxpYmF2aWYAAAAADnBpdG0AAAAAAAEAAAAeaWxvYwAAAABEAAABAAEAAAABAAABGgAAABcAAAAoaWluZgAAAAAAAQAAABppbmZlAgAAAAABAABhdjAxQ29sb3IAAAAAamlwcnAAAABLaXBjbwAAABRpc3BlAAAAAAAAAAEAAAABAAAAEHBpeGkAAAAAAwgICAAAAAxhdjFDgQAMAAAAABNjb2xybmNseAACAAIABoAAAAAXaXBtYQAAAAAAAAABAAEEAQKDBAAAAB9tZGF0EgAKCBgABogQEDQgMgkQAAAAB8dSLfI=';
+				// [paul-journeys] embedded test image removed so the file can be reviewed for public sharing; the game's
+				// models use no WebP/AVIF textures, so report the format as unsupported and fall back to the plain image.
+				resolve( false ); return;
 				image.onload = image.onerror = function () {
 
 					resolve( image.height === 1 );
