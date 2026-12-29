@@ -198,11 +198,13 @@ const jerusalem = {
     const list = []; for (let i = 0; i < 340; i++) { const x = (Math.random() - 0.5) * 36, z = -9 - Math.random() * 30; list.push({ x, y: H(x, z), z, ry: Math.atan2(-x, 4 - z), s: 0.93 + Math.random() * 0.12 }); }
     const crowd = makeCrowd(list, 0.85); W.group.add(crowd);
     const commander = G.spawn(look(500, 'centurion'), -1.6, 4.2, Math.PI, 'The commanding officer'); const guards = [[2.4, 4.4], [-3.8, 3], [4.2, 3]].map((p, i) => G.spawn(look(501 + i, 'soldier', { spear: true }), p[0], p[1], Math.PI));
-    const horse = G.beast('horse', 0x5a4030, 3, -20, Math.PI); horse.group.visible = false;
+    // realistic saddled horses (Rocketbox) when available, else the built-in figure
+    const steed = (i, color, x, z, yaw) => G.animal(i % 2 ? 'horse2' : 'horse', x, z, yaw, 'none', 11 + i) || G.beast('horse', color, x, z, yaw);
+    const horse = steed(0, 0x5a4030, 3, -20, Math.PI); horse.group.visible = false;
     // the escort: foot soldiers, spearmen and horsemen keep station around Paul along the road
     const esc = []; const slots = [[14, -2.2, 0], [14, 2.2, 0], [9, -2.6, 1], [9, 2.6, 0], [-7, -2.4, 0], [-7, 2.4, 1], [-12, -2.2, 0], [-12, 2.2, 0], [20, 0, 1], [-17, 0, 1]];
     slots.forEach(([ds, lat, torch], i) => { const n = G.spawn(look(510 + i, 'soldier', { spear: true }), lat, -30 - i, Math.PI); n.auto = false; n.group.visible = false; if (torch) W.flame(0.34, 2.05, 0.2, 0.8, i < 5, n.group); esc.push({ n, ds, lat }); });
-    [[5, -3.4], [5, 3.4], [-4, -3.6], [-4, 3.6], [26, 0]].forEach(([ds, lat], i) => { const b = G.beast('horse', [0x3a2a20, 0x6a5038, 0x8a8478, 0x2a2020, 0x5a4030][i], lat, -40, Math.PI); const r = new Person(look(530 + i, 'soldier', { spear: true }), null); r.auto = false; r.setPose('ride'); r.pos.set(0, b.seatY - 0.9, -0.05); b.group.add(r.group); b.group.visible = false; esc.push({ b, r, ds, lat }); });
+    [[5, -3.4], [5, 3.4], [-4, -3.6], [-4, 3.6], [26, 0]].forEach(([ds, lat], i) => { const b = steed(i + 1, [0x3a2a20, 0x6a5038, 0x8a8478, 0x2a2020, 0x5a4030][i], lat, -40, Math.PI); const r = new Person(look(530 + i, 'soldier', { spear: true }), null); r.auto = false; r.setPose('ride'); r.pos.set(0, b.seatY - 0.9, -0.05); (b.body || b.group).add(r.group); b.group.visible = false; esc.push({ b, r, ds, lat }); });
     return { crowd, commander, guards, horse, esc, road, fortT, H };
   },
   async run(G, S) {

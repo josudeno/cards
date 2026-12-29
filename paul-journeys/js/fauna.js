@@ -19,6 +19,9 @@ export const faunaReady = () => !!ASSET;
 const SPEC = {
   camel: { pre: 'dromedar_', stride: 2.3, swing: 0.32, knee: 0.55, phase: { LH: 0, LF: 0.08, RH: 0.5, RF: 0.58 }, back: 1.83, scale: 1 },
   donkey: { pre: 'donkey_', stride: 1.15, swing: 0.36, knee: 0.6, phase: { LH: 0, LF: 0.25, RH: 0.5, RF: 0.75 }, back: 1.12, scale: 0.92 },
+  // horses change gait with speed: four-beat walk, diagonal trot, and a canter for the gallop
+  horse: { pre: 'horse_', stride: 1.7, swing: 0.34, knee: 0.7, phase: { LH: 0, LF: 0.25, RH: 0.5, RF: 0.75 }, back: 1.45, scale: 0.93, gaits: true, seat: 1.38 },
+  horse2: { pre: 'horse_', stride: 1.7, swing: 0.34, knee: 0.7, phase: { LH: 0, LF: 0.25, RH: 0.5, RF: 0.75 }, back: 1.45, scale: 0.9, gaits: true, seat: 1.34 },
 };
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), _q = new THREE.Quaternion(), _p = new THREE.Quaternion(), _a = new THREE.Vector3(), _root = new THREE.Quaternion();
 
@@ -31,12 +34,17 @@ export class Animal {
     const B = (n) => model.getObjectByName(sp.pre + n);
     this.b = { LH: [B('L_Thigh'), B('L_Calf')], RH: [B('R_Thigh'), B('R_Calf')], LF: [B('L_UpperArm'), B('L_Forearm')], RF: [B('R_UpperArm'), B('R_Forearm')], neck: B('Neck'), head: B('Head'), tail: B('Tail') };
     this.pos = g.position; this.yaw = 0; this.speed = 0; this.phase = seed * 1.7; this.t0 = seed * 3.1;
+    this.seatY = sp.seat ?? sp.back; // rider attachment height, as for the built-in horse
     if (load !== 'none') body.add(packLoad(kind, load, seed, sp.back * sp.scale));
   }
   place(x, z, yaw = this.yaw) { this.pos.set(x, this.world ? this.world.ground(x, z) : 0, z); this.yaw = yaw; this.group.rotation.y = yaw; return this; }
   update(dt, t) {
     const sp = this.spec, moving = this.speed > 0.05;
-    this.phase += dt * (moving ? this.speed / sp.stride : 0);
+    let phases = sp.phase, stride = sp.stride, swingA = sp.swing, kneeA = sp.knee, gait = 'walk';
+    if (sp.gaits && this.speed > 7.5) { gait = 'canter'; phases = { LH: 0, RH: 0.12, LF: 0.45, RF: 0.58 }; stride = 3.6; swingA = 0.55; kneeA = 1.0; }
+    else if (sp.gaits && this.speed > 3.2) { gait = 'trot'; phases = { LH: 0, RF: 0, RH: 0.5, LF: 0.5 }; stride = 2.5; swingA = 0.42; kneeA = 0.95; }
+    this.gait = gait;
+    this.phase += dt * (moving ? this.speed / stride : 0);
     this.model.updateMatrixWorld(true); this.model.getWorldQuaternion(_root).invert();
     const rot = (bone, axis, ang) => { if (!bone || Math.abs(ang) < 1e-4) return; bone.parent.getWorldQuaternion(_p).premultiply(_root); _a.copy(axis).applyQuaternion(_p.invert()); bone.quaternion.premultiply(_q.setFromAxisAngle(_a, ang)); bone.updateMatrixWorld(true); };
     // reset to the bind pose each frame, then add the gait
@@ -44,15 +52,17 @@ export class Animal {
     for (const [o, q] of this.rest) o.quaternion.copy(q);
     const amp = moving ? Math.min(1, this.speed / 1.2) : 0;
     for (const leg of ['LH', 'RH', 'LF', 'RF']) {
-      const ph = (this.phase + sp.phase[leg]) * Math.PI * 2, front = leg[1] === 'F';
-      const swing = -Math.sin(ph) * sp.swing * amp, lift = Math.max(0, Math.cos(ph)) * sp.knee * amp;
+      const ph = (this.phase + phases[leg]) * Math.PI * 2, front = leg[1] === 'F';
+      const swing = -Math.sin(ph) * swingA * amp, lift = Math.max(0, Math.cos(ph)) * kneeA * amp;
       rot(this.b[leg][0], X, swing + (front ? 0 : -0.04)); rot(this.b[leg][1], X, front ? lift * 1.1 : lift);
     }
     const idle = Math.sin(t * 0.7 + this.t0);
     rot(this.b.neck, X, (moving ? Math.sin(this.phase * Math.PI * 4) * 0.05 : 0.04 * idle) + (this.kind === 'camel' ? 0 : 0.05));
     rot(this.b.head, Y, moving ? 0 : Math.sin(t * 0.31 + this.t0) * 0.25);
     rot(this.b.tail, Y, Math.sin(t * (moving ? 3.2 : 1.3) + this.t0) * 0.35);
-    this.body.position.y = moving ? Math.abs(Math.sin(this.phase * Math.PI * 2)) * 0.03 : Math.sin(t * 1.4 + this.t0) * 0.004;
+    const bob = gait === 'canter' ? 0.09 : gait === 'trot' ? 0.06 : 0.03;
+    this.body.position.y = moving ? Math.abs(Math.sin(this.phase * Math.PI * 2)) * bob : Math.sin(t * 1.4 + this.t0) * 0.004;
+    this.body.rotation.x = gait === 'canter' ? Math.sin(this.phase * Math.PI * 2) * 0.06 : 0; // the rocking of the canter
     this.body.rotation.z = moving && this.kind === 'camel' ? Math.sin(this.phase * Math.PI * 2) * 0.025 : 0; // the pacing camel's side-to-side roll
   }
 }

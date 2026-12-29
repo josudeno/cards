@@ -51,7 +51,7 @@ export class Player {
   board(ship, lx = 0, lz = -3) { this.mode = 'deck'; this.ship = ship; ship.group.add(this.person.group); this.local.set(lx, ship.deckY, lz); this.person.pos.copy(this.local); this.yaw = 0; }
   helm(ship) { this.board(ship, 0, -4.2); this.mode = 'ship'; this.camDist = 30; this.camMax = 48; this.camPitch = 0.3; this.camYaw = ship.heading + Math.PI; this.snapCam = true; this.person.group.rotation.y = 0; this.person.setPose('hold'); }
   disembark(x, z, yaw) { this.world.group.add(this.person.group); this.mode = 'foot'; this.ship = null; this.camDist = 5.2; this.camMax = 9; this.person.setPose('idle'); this.person.group.rotation.set(0, 0, 0); this.teleport(x, z, yaw); }
-  mount(horse) { this.mode = 'horse'; this.horse = horse; horse.group.add(this.person.group); this.person.pos.set(0, horse.seatY - 0.9, -0.05); this.person.group.rotation.set(0, 0, 0); this.person.setPose('ride'); this.pos.copy(horse.pos); this.yaw = horse.yaw; this.camDist = 7.5; this.camMax = 12; this.camYaw = this.yaw + Math.PI; }
+  mount(horse) { this.mode = 'horse'; this.horse = horse; (horse.body || horse.group).add(this.person.group); /* on the body, so the rider moves with the stride */ this.person.pos.set(0, horse.seatY - 0.9, -0.05); this.person.group.rotation.set(0, 0, 0); this.person.setPose('ride'); this.pos.copy(horse.pos); this.yaw = horse.yaw; this.camDist = 7.5; this.camMax = 12; this.camYaw = this.yaw + Math.PI; }
 
   update(dt, t) {
     const inp = this.input, W = this.world, P = this.person; if (!W) return;

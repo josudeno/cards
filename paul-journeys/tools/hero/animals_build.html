@@ -10,12 +10,17 @@ const load = (u) => new Promise((res, rej) => L.load(u, res, undefined, rej));
 const tex = (f, srgb) => new Promise((res) => tl.load('assets/' + f, (t) => { if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.userData.mimeType = 'image/jpeg'; t.name = f; res(t); }));
 (async () => {
   const root = new THREE.Group(); root.name = 'animals'; const info = {};
-  for (const [name, file, col, nrm] of [['camel', 'Camel_OneHump_01', 'dromedar_color.jpg', 'dromedar_normal.jpg'], ['donkey', 'Donkey_Grey_01', 'donkey_gray_color.jpg', null]]) {
+  const reins = await tex('horse_reins_color.jpg', 1);
+  for (const [name, file, col, nrm] of [['camel', 'Camel_OneHump_01', 'dromedar_color.jpg', 'dromedar_normal.jpg'], ['donkey', 'Donkey_Grey_01', 'donkey_gray_color.jpg', null],
+    ['horse', 'Horse_Brown_Saddle_01', 'horse_brown_saddle_color.jpg', null], ['horse2', 'Horse_LightBrown_Saddle_01', 'horse_lightbrown_saddle_color.jpg', null]]) {
     const o = await load('assets/' + file + '.fbx'), map = await tex(col, 1), normalMap = nrm ? await tex(nrm) : null;
-    o.traverse((c) => { if (c.isMesh) { c.material = new THREE.MeshStandardMaterial({ name, map, normalMap, roughness: 0.88 }); } });
+    info[name + '_mats'] = [];
+    o.traverse((c) => { if (c.isMesh) { const mats = [].concat(c.material); info[name + '_mats'].push(mats.map((m) => m.name)); c.material = mats.map((m) => /rein/i.test(m.name) ? new THREE.MeshStandardMaterial({ name: name + '_reins', map: reins, roughness: 0.6 }) : new THREE.MeshStandardMaterial({ name, map, normalMap, roughness: 0.82 })); if (c.material.length === 1) c.material = c.material[0]; } });
     o.scale.setScalar(0.01); o.updateMatrixWorld(true);
     // turn to face +Z: from the pelvis toward the head
-    const pre = name === 'camel' ? 'dromedar_' : 'donkey_', h = o.getObjectByName(pre + 'Head').getWorldPosition(new THREE.Vector3()), p = o.getObjectByName(pre + 'Pelvis').getWorldPosition(new THREE.Vector3());
+    const bones = []; o.traverse((c) => { if (c.isBone) bones.push(c.name); }); info[name + '_bones'] = bones.join(',');
+    const find = (suf) => { let r = null; o.traverse((c) => { if (!r && c.isBone && c.name.endsWith(suf)) r = c; }); return r; };
+    const h = find('_Head').getWorldPosition(new THREE.Vector3()), p = find('_Pelvis').getWorldPosition(new THREE.Vector3());
     const yaw = Math.atan2(h.x - p.x, h.z - p.z); const holder = new THREE.Group(); holder.name = name; holder.rotation.y = -yaw; holder.add(o); root.add(holder);
     holder.updateMatrixWorld(true); const box = new THREE.Box3().setFromObject(holder); info[name] = { yaw: +yaw.toFixed(2), size: box.getSize(new THREE.Vector3()).toArray().map(v => +v.toFixed(2)), minY: +box.min.y.toFixed(2) };
   }
